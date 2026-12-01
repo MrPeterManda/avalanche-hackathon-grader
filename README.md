@@ -16,18 +16,18 @@ Judging a hackathon by hand is slow and uneven. By the time judges have opened e
 
 The total is out of 100: 50 from automatic checks and 50 from the judges.
 
-| Check            | Points | How                                                                                                                      |
-| ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Deployment       | 10     | Contract code exists at the submitted address on Fuji (`eth_getCode`)                                                    |
-| Transactions     | 10     | Up to two transactions that succeeded and were sent to that contract (`eth_getTransactionReceipt`)                       |
-| Why a blockchain | 5      | The team's written answer, by length                                                                                     |
-| README           | 5      | A README in the team's own code, not a placeholder                                                                       |
-| Tests            | 5      | At least one test file outside dependencies                                                                              |
-| Access control   | 5      | A known library, an `only...` modifier, or a check on `msg.sender`                                                       |
-| Originality      | 10     | Highest similarity to any other team: full marks at 25% or below, none at 60% or above                                   |
-| Judges           | 50     | Live demo 20, usefulness 20, technical 5, potential 5; each judge's latest score counts once and the scores are averaged |
+| Check            | Points | How                                                                                                                                            |
+| ---------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deployment       | 10     | Contract code exists at the submitted address on Fuji (`eth_getCode`)                                                                          |
+| Transactions     | 10     | Up to two transactions that succeeded and were sent to that contract (`eth_getTransactionReceipt`)                                             |
+| Why a blockchain | 5      | The team's written answer, by length                                                                                                           |
+| README           | 5      | A README in the team's own code, not a placeholder                                                                                             |
+| Tests            | 5      | At least one test file in a project language, outside dependencies and framework examples                                                      |
+| Access control   | 5      | A known library, an `only...` modifier, or a check on `msg.sender`, in the team's own code: lines that match the starter contract do not count |
+| Originality      | 10     | Highest similarity to any other team: full marks at 25% or below, none at 60% or above                                                         |
+| Judges           | 50     | Live demo 20, usefulness 20, technical 5, potential 5; each judge's latest score counts once and the scores are averaged                       |
 
-Judges also see flags that are not scored: a repository or commits from before the event, a contract address another team used, a resubmission that changed the repository or contract, and similarity of 50% or more.
+Repositories are read as they stood at their last commit before the cut-off; copied libraries and the example files that Hardhat, Foundry and Remix create are left out. Judges also see flags that are not scored: a repository or commits from before the event, a contract address another team used, a resubmission that changed the repository or contract, and similarity of 50% or more.
 
 **How it was used on the day.** The automatic checks ran on every submission. Live demonstrations were dropped on the day, so the second 50 points were graded with AI assistance from each team's code, written answer and results on Fuji, against the same four criteria for every team, and entered through the judges form. That grading was done outside this code. The judges confirmed the winner from the teams with all 50 automatic points.
 

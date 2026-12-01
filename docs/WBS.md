@@ -156,7 +156,7 @@ The owner of every element is **Peter Manda**, the project's only author. No est
 
 | Code | Work package                      | Deliverable                                              | Acceptance criteria                                           | Evidence                              | Status      |
 | ---- | --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------- | ----------- |
-| 4.1  | Offline test suite                | 25 tests over the real `src/` files                      | `npm test` passes on Node 22 and 24                           | `test/`                               | Done        |
+| 4.1  | Offline test suite                | 30 tests over the real `src/` files                      | `npm test` passes on Node 22 and 24                           | `test/`                               | Done        |
 | 4.2  | Lint and formatting configuration | ESLint reading Apps Script's shared scope, Prettier      | `npm run lint` clean                                          | `eslint.config.js`                    | Done        |
 | 4.3  | Continuous integration workflow   | `ci.yml`                                                 | Passes on the first pull request                              | `.github/workflows/ci.yml`            | In progress |
 | 4.4  | Security scanning                 | `security.yml`, `codeql.yml`, Dependabot, pinned actions | Pass on the first pull request; actions pinned to commit SHAs | `.github/`                            | In progress |

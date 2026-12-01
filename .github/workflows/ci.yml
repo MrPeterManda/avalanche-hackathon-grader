@@ -1,5 +1,5 @@
 # Lint and offline tests on every pull request and every push to main, on the
-# active long-term-support Node versions.
+# Node versions in long-term support.
 name: CI
 
 on:

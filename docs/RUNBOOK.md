@@ -14,14 +14,14 @@ Steps for the person running the grader on the day. Times are examples from an e
 
 ## On the day
 
-| #   | When                          | Step                                                                                                                                                              |
-| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Doors open                    | Share the team form link. Teams can register with name, track and members only                                                                                    |
-| 2   | During the build              | Watch the Auto tab. A flag of "Fuji check failed" or "Repository could not be read" is the network, not the team: use **Re-check every team**                     |
-| 3   | An hour before the cut-off    | **Prepare the finish**: creates the prize payout and Builder Hub forms and schedules the close                                                                    |
-| 4   | Cut-off                       | The team form closes, every team is re-checked and the leaderboard is built without anyone clicking. **Close submissions and finalise now** does the same by hand |
-| 5   | Judging                       | Judges use the judges form; **Refresh judge team list** if a team is missing; **Build leaderboard** after the last score                                          |
-| 6   | After the winner is confirmed | Send the payout form to the winning team only; share the Builder Hub form with every participant                                                                  |
+| #   | When                          | Step                                                                                                                                                                                                                                                                       |
+| --- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Doors open                    | Share the team form link. Teams can register with name, track and members only. Send the judges form link to the judges only                                                                                                                                               |
+| 2   | During the build              | Watch the Auto tab. "Fuji check failed" is the network: use **Re-check every team**. "Repository could not be read" is the network when the note mentions a rate limit, and the team's own problem when it says "not found or not public" (a private repository or a typo) |
+| 3   | An hour before the cut-off    | **Prepare the finish**: creates the prize payout and Builder Hub forms and schedules the close                                                                                                                                                                             |
+| 4   | Cut-off                       | The team form closes, every team is re-checked and the leaderboard is built without anyone clicking. **Close submissions and finalise now** does the same by hand                                                                                                          |
+| 5   | Judging                       | Judges use the judges form; **Refresh judge team list** if a team is missing; **Build leaderboard** after the last score                                                                                                                                                   |
+| 6   | After the winner is confirmed | Send the payout form to the winning team only; share the Builder Hub form with every participant                                                                                                                                                                           |
 
 ## After the event
 

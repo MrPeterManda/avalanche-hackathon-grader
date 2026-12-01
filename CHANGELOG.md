@@ -13,15 +13,22 @@ The system that ran the Team1 x OKX Mini Hackathon on 28 November 2026, restruct
 
 Scoring rules that differ from the event-day version, found in review after the event:
 
-- Keeping the starter contract unchanged no longer earns the 5 access-control points; the starter already has an owner check.
-- Libraries that Remix keeps in `.deps/` are treated as dependencies, not as the team's own contract code.
+- The starter contract no longer earns the 5 access-control points, kept as it is or with lines added: lines that match the starter are taken out before the check.
+- Copied libraries are treated as dependencies wherever they sit (Remix `.deps/`, an npm scope such as `@openzeppelin/`, an `openzeppelin` folder), and the example files Hardhat, Foundry and Remix create are neither compared nor scored.
+- A repository is read as it stood at its last commit before the cut-off, so commits pushed during the final re-check do not count.
+- One oversized file is skipped instead of ending the read of the others.
+- A placeholder such as `test/.gitkeep` is not a test file.
+- Equal totals share a rank on the leaderboard.
 - Similarity is measured against the newest submission of each other team, so code a team has replaced stops counting.
 - Comments and strings are removed in one pass, so a web address inside a string no longer hides the code after it.
 - Judge names starting with "test", in any case, are checks of the system: they are not recorded and never count.
 
 Operation:
 
-- If the close at the cut-off runs out of time, it continues a minute later with the teams it did not reach, and builds the leaderboard only when every team is re-checked. Fired one-off triggers are removed.
+- The final re-check runs in rounds: the next round is booked before any work starts, so an error or the six-minute limit cannot strand the close, and the leaderboard is built when every team is re-checked (or after five rounds). Fired one-off triggers are removed.
+- A re-check that fails on the network keeps the team's earlier row instead of replacing it with zeros.
+- Columns that hold team names and links are plain text, so a name such as "3.0" is not turned into a number.
+- Only a listed track is shown to the AI briefing.
 - Briefings are written only for teams that have submitted a repository, and a repository that could not be read is reported as such and retried.
 
 ### Security
