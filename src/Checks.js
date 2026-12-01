@@ -32,7 +32,8 @@ function checkTeam_(answers) {
     var tx = checkTransactions_(hashes, contract);
     transactions = transactionScore_(tx.successful);
     notes = notes.concat(tx.notes);
-    notes.push(tx.successful + ' of ' + hashes.length + ' transactions succeeded on the contract');
+    var checked = Math.min(hashes.length, FUJI.maxTransactionsChecked);
+    notes.push(tx.successful + ' of ' + checked + ' transactions checked succeeded on the contract');
     if (tx.successful < 2) flags.push('Fewer than two valid transactions');
   }
 
@@ -45,6 +46,8 @@ function checkTeam_(answers) {
     demo: answers[Q.demo],
     contract: contract,
     repoLabel: repoScores.label,
+    hasRepo: repoScores.hasRepo,
+    readError: repoScores.readError,
     source: repoScores.source,
     sketch: repoScores.sketch,
     flags: flags,
@@ -61,29 +64,40 @@ function checkTeam_(answers) {
 }
 
 function checkRepository_(typed, flags, notes) {
-  var out = { label: String(typed || '').trim(), source: '', sketch: [], readme: 0, tests: 0, access: 0 };
+  var out = {
+    label: String(typed || '').trim(),
+    hasRepo: false,
+    readError: '',
+    source: '',
+    sketch: [],
+    readme: 0,
+    tests: 0,
+    access: 0,
+  };
   var repo = parseRepo_(typed);
   if (!repo) {
     flags.push(out.label ? 'Repository link not recognised' : 'No repository submitted yet');
     return out;
   }
   out.label = repo.owner + '/' + repo.repo;
+  out.hasRepo = true;
   try {
     var info = scanRepo_(repo);
     out.readme = info.readme ? 5 : 0;
     out.tests = info.testFiles > 0 ? 5 : 0;
-    out.access = info.accessControl ? 5 : 0;
     out.source = info.source;
     out.sketch = makeSketch_(info.source);
+    out.access = accessControlScore_(info.source, out.sketch);
     notes.push(info.sourceFiles + ' Solidity files read, ' + info.testFiles + ' test files found');
     if (info.sourceFiles)
-      notes.push(ownCodeShare_(info.source).pct + "% of the contract code is the team's own, not the starter's");
+      notes.push(ownCodeShare_(info.source) + "% of the contract code is the team's own, not the starter's");
     var earlier = earlierWork_(info, EVENT.startIso);
     if (earlier.flag) flags.push(earlier.flag);
     if (earlier.note) notes.push(earlier.note);
     if (!info.sourceFiles) flags.push('No Solidity source found');
     else if (!out.sketch.length) flags.push('Only the starter contract was found; no code of the team to compare');
   } catch (err) {
+    out.readError = err.message;
     flags.push('Repository could not be read');
     notes.push('Repository error: ' + err.message);
   }
@@ -99,11 +113,13 @@ function finishTeam_(result, ss, when) {
   var key = teamKey_(result.team);
   var best = { similarity: 0, team: '' };
   if (result.sketch.length) {
-    readRows_(ss.getSheetByName(TAB.fingerprints), FINGERPRINT_HEADERS.length).forEach(function (row) {
-      if (teamKey_(row[1]) === key) return;
-      var similarity = sketchSimilarity_(result.sketch, String(row[3]).split(' ').map(Number));
-      if (similarity > best.similarity) best = { similarity: similarity, team: String(row[1]) };
-    });
+    latestSketches_(readRows_(ss.getSheetByName(TAB.fingerprints), FINGERPRINT_HEADERS.length)).forEach(
+      function (entry) {
+        if (entry.key === key) return;
+        var similarity = sketchSimilarity_(result.sketch, entry.sketch);
+        if (similarity > best.similarity) best = { similarity: similarity, team: entry.team };
+      }
+    );
     if (best.similarity >= SIMILARITY.flagAtOrAbove) {
       result.flags.push('Similar to ' + best.team + ' (' + Math.round(best.similarity * 100) + '%)');
     }

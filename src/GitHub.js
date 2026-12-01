@@ -3,7 +3,8 @@
  *
  * Only api.github.com is ever called, with an owner and repository name that
  * have passed parseRepo_ and object ids that have passed isGitObjectId_. The
- * token, when set, is read-only and never written anywhere.
+ * token (required by setup) needs read access to public repositories only and
+ * is never written anywhere.
  */
 
 function githubGet_(path) {
@@ -27,8 +28,9 @@ function repoPath_(repo) {
 
 /**
  * Reads what the automatic checks need from a repository: whether it has a
- * README and tests, its contract source (capped in files and bytes), and when
- * the work was done.
+ * README and tests, its contract source (capped in files and bytes, read in
+ * path order so the cap falls on the team's own folders before libraries'),
+ * and when the work was done.
  */
 function scanRepo_(repo) {
   var base = repoPath_(repo);
@@ -58,7 +60,6 @@ function scanRepo_(repo) {
     out.source += '\n// FILE: ' + contracts[i].path.replace(/[\r\n]/g, ' ') + '\n' + text;
     out.sourceFiles++;
   }
-  out.accessControl = hasAccessControl_(out.source);
 
   try {
     var commits = githubGet_(

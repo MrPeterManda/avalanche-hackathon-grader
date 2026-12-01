@@ -55,13 +55,16 @@ function toSet_(list) {
   return set;
 }
 
-/** Source without comments, string contents, pragmas or imports. */
+/**
+ * Source without comments, string contents, pragmas or imports. Comments and
+ * strings are matched in one pass, so "//" inside a string and a quote inside
+ * a comment are each read for what they are.
+ */
 function cleanSource_(src) {
   return String(src || '')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/[^\n]*/g, ' ')
-    .replace(/"(?:[^"\\\n]|\\.)*"/g, ' S ')
-    .replace(/'(?:[^'\\\n]|\\.)*'/g, ' S ')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, function (match) {
+      return match.charAt(0) === '/' ? ' ' : ' S ';
+    })
     .replace(/^\s*(pragma|import)\b[^;]*;/gm, ' ');
 }
 
@@ -135,12 +138,13 @@ function sketchSimilarity_(a, b) {
   return both / k;
 }
 
-/** How much of a team's contract code is its own rather than the starter's. */
+/** The percentage of a team's contract code that is its own rather than the starter's. */
 function ownCodeShare_(src) {
   var starter = starterHashSet_();
   var all = kgramHashes_(src);
+  if (!all.length) return 0;
   var own = all.filter(function (h) {
     return !starter[h];
   }).length;
-  return { own: own, total: all.length, pct: all.length ? Math.round((own / all.length) * 100) : 0 };
+  return Math.round((own / all.length) * 100);
 }

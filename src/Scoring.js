@@ -34,7 +34,8 @@ function transactionScore_(successful) {
 }
 
 function isVendorPath_(path) {
-  return /(^|\/)(node_modules|lib|dependencies|artifacts|cache|out|typechain[^/]*)\//i.test(path);
+  // .deps is where Remix keeps the libraries a workspace imports.
+  return /(^|\/)(node_modules|lib|\.deps|dependencies|artifacts|cache|out|typechain[^/]*)\//i.test(path);
 }
 
 function isTestPath_(path) {
@@ -48,7 +49,7 @@ function isTestPath_(path) {
 
 /** A README counts at the top level or in a subfolder of the team's own code. */
 function isReadmePath_(path) {
-  return /(^|\/)readme(\.[a-z]+)?$/i.test(path) && !isVendorPath_(path) && !/(^|\/)\.deps\//.test(path);
+  return /(^|\/)readme(\.[a-z]+)?$/i.test(path) && !isVendorPath_(path);
 }
 
 /** Contract source worth comparing: Solidity outside scripts, mocks and dependencies. */
@@ -66,6 +67,14 @@ function hasAccessControl_(src) {
     /\bmodifier\s+only\w*/.test(s) ||
     /(require|if)\s*\([^;{]*msg\s*\.\s*sender/.test(s)
   );
+}
+
+/**
+ * Access control earns its points only in code the team wrote: the starter
+ * contract already has an owner check, so keeping it unchanged scores nothing.
+ */
+function accessControlScore_(source, ownSketch) {
+  return ownSketch.length && hasAccessControl_(source) ? 5 : 0;
 }
 
 /** How many of these commits (GitHub API objects) are dated before the event started. */
@@ -124,9 +133,32 @@ function latestPerTeam_(rows) {
   });
 }
 
-/** A judge whose name starts with TEST was checking the system; those scores never count. */
+/**
+ * The newest sketch per team from Fingerprints rows (time, team, repository,
+ * sketch), so code a team has since replaced is never compared.
+ */
+function latestSketches_(rows) {
+  var byKey = {};
+  rows.forEach(function (row) {
+    var key = teamKey_(row[1]);
+    if (!key) return;
+    if (!byKey[key] || toMillis_(row[0]) >= toMillis_(byKey[key].when)) {
+      byKey[key] = {
+        key: key,
+        team: String(row[1]).trim(),
+        when: row[0],
+        sketch: String(row[3]).split(' ').map(Number),
+      };
+    }
+  });
+  return Object.keys(byKey).map(function (k) {
+    return byKey[k];
+  });
+}
+
+/** A judge name starting with "test" (any case) was a check of the system; those scores never count. */
 function isTestJudge_(name) {
-  return /^'?\s*TEST\b/.test(String(name || ''));
+  return /^\s*test(\b|_)/i.test(String(name || ''));
 }
 
 /**
@@ -151,16 +183,17 @@ function leaderboardRows_(autoRows, judgeRows) {
     }, 0);
     var average = judges.length ? round1_(sum / judges.length) : 0;
     var automatic = Number(row[AUTO_COL.total]) || 0;
+    // Values read back from the sheet lose the protecting apostrophe, so they are made safe again.
     return [
       0,
-      row[AUTO_COL.team],
-      row[AUTO_COL.track],
+      safeCell_(row[AUTO_COL.team]),
+      safeCell_(row[AUTO_COL.track]),
       automatic,
       average,
       judges.length,
       round1_(automatic + average),
       eligibility_(row),
-      row[AUTO_COL.flags],
+      safeCell_(row[AUTO_COL.flags]),
     ];
   });
   out.sort(function (a, b) {

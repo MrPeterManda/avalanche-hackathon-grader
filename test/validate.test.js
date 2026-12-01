@@ -41,7 +41,7 @@ test('form text is never written to a cell as a formula', () => {
   assert.equal(src.safeCell_('=IMPORTXML("https://x")'), '\'=IMPORTXML("https://x")');
   assert.equal(src.safeCell_('+1'), "'+1");
   assert.equal(src.safeCell_('@team'), "'@team");
-  assert.equal(src.safeCell_('NixCredo'), 'NixCredo');
+  assert.equal(src.safeCell_('Team Alpha'), 'Team Alpha');
 });
 
 test('a submission one second after the cut-off is late; an unreadable time is not', () => {

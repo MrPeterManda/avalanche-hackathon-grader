@@ -38,13 +38,35 @@ test('unrelated contracts are not similar', () => {
 
 test('two teams that both kept the starter contract are not flagged as copying each other', () => {
   assert.deepEqual([...src.makeSketch_(src.STARTER_SOURCE)], []);
-  assert.equal(src.ownCodeShare_(src.STARTER_SOURCE).pct, 0);
+  assert.equal(src.ownCodeShare_(src.STARTER_SOURCE), 0);
   // A few generic sequences (a constructor setting the owner) also occur in the starter.
-  assert.ok(src.ownCodeShare_(LAYBY).pct >= 90);
+  assert.ok(src.ownCodeShare_(LAYBY) >= 90);
 });
 
 test('originality falls from 10 to 0 between the two similarity thresholds', () => {
   assert.equal(src.originalityScore_(0.25), 10);
   assert.equal(src.originalityScore_(0.425), 5);
   assert.equal(src.originalityScore_(0.6), 0);
+});
+
+test('a web address inside a string does not swallow the code after it', () => {
+  const line = 'string url = "https://example.org"; require(msg.sender == owner);';
+  assert.ok(src.hasAccessControl_(line));
+  assert.match(src.cleanSource_(line), /require\(msg\.sender == owner\)/);
+});
+
+test('only the newest sketch of each team is compared, so replaced code stops counting', () => {
+  const rows = [
+    [new Date('2026-11-28T10:00:00Z'), 'Beta', 'b/old', '1 2 3'],
+    [new Date('2026-11-28T12:00:00Z'), 'beta', 'b/new', '7 8 9'],
+    [new Date('2026-11-28T11:00:00Z'), 'Alpha', 'a/one', '4 5 6'],
+  ];
+  const latest = src.latestSketches_(rows);
+  assert.deepEqual(
+    [...latest].map((e) => [e.key, [...e.sketch]]),
+    [
+      ['beta', [7, 8, 9]],
+      ['alpha', [4, 5, 6]],
+    ]
+  );
 });
