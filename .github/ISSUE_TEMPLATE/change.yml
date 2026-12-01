@@ -1,0 +1,9 @@
+name: Change for a future event
+description: A new check, track or setting
+body:
+  - type: textarea
+    id: change
+    attributes:
+      label: The change and the reason for it
+    validations:
+      required: true

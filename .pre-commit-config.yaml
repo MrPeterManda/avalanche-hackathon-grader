@@ -1,0 +1,18 @@
+# Install with: pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: lint
+        name: eslint and prettier
+        entry: npm run lint
+        language: system
+        pass_filenames: false
+      - id: test
+        name: offline tests
+        entry: npm test
+        language: system
+        pass_filenames: false
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks

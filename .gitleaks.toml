@@ -1,0 +1,9 @@
+title = "avalanche-hackathon-grader"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up values in the tests"
+paths = ['''test/.*\.test\.js''']
+regexes = ['''0x(ab){32}''']

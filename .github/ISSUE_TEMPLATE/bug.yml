@@ -1,0 +1,16 @@
+name: Bug
+description: Something scored, flagged or recorded wrongly
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: Use made-up team data only. Never paste participants' names, emails or wallet addresses.
+    validations:
+      required: true
