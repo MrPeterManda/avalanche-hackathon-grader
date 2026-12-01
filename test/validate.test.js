@@ -62,3 +62,12 @@ test('when briefings are on, the team form says code and answers go to an AI ser
   const notice = src.privacyNotice_('score the hackathon', true);
   assert.match(notice, /sent to Anthropic, an AI service outside South Africa/);
 });
+
+test('setup and the follow-up forms refuse a placeholder or empty privacy contact', () => {
+  assert.equal(src.isPrivacyConfigured_({ organisers: 'Team1 South Africa', privacyContact: 'to be set' }), false);
+  assert.equal(src.isPrivacyConfigured_({ organisers: 'Team1 South Africa', privacyContact: '  ' }), false);
+  assert.equal(
+    src.isPrivacyConfigured_({ organisers: 'Team1 South Africa', privacyContact: 'privacy@example.com' }),
+    true
+  );
+});
