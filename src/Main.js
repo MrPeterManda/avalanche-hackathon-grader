@@ -4,6 +4,7 @@
  * triggers or from the Apps Script editor; the rest are internal.
  */
 
+// Without a token GitHub allows 60 requests an hour, which one busy event uses up.
 var REQUIRED_SECRETS_ = ['GITHUB_TOKEN'];
 
 /** Creates the team and judges forms, the result tabs and the triggers. Runs once. */
@@ -78,7 +79,7 @@ function onTeamSubmit(e) {
     Logger.log('Judge list not refreshed: ' + err.message);
   }
   try {
-    writeBriefing_(result, when);
+    if (result.hasRepo) writeBriefing_(result, when);
   } catch (err) {
     Logger.log('Briefing not written: ' + err.message);
   }
@@ -86,6 +87,7 @@ function onTeamSubmit(e) {
 
 function onJudgeSubmit(e) {
   var row = judgeRow_(responseAnswers_(e.response), e.response.getTimestamp());
+  if (isTestJudge_(row[JUDGE_COL.judge])) return;
   withScriptLock_(function () {
     openSheet_().getSheetByName(TAB.judges).appendRow(row);
   });
@@ -134,25 +136,34 @@ function buildLeaderboard() {
   });
 }
 
-/**
- * Re-checks the latest on-time submission of every team and appends fresh
- * rows. Nothing is cleared, so a run that stops early loses nothing.
- */
+/** Menu item: re-checks the latest on-time submission of every team. */
 function recheckAllTeams() {
+  var notReached = recheckTeams_(null);
+  if (notReached.length) {
+    tell_(
+      'Stopped before the time limit. ' +
+        notReached.length +
+        ' teams not re-checked; their earlier rows are unchanged. Run it again to continue.'
+    );
+  }
+}
+
+/**
+ * Re-checks the latest on-time submission of each team, or only of the teams
+ * whose keys are listed, and appends fresh rows. Nothing is cleared, so a run
+ * that stops early loses nothing. Returns the keys of the teams not reached.
+ */
+function recheckTeams_(onlyKeys) {
   var started = Date.now();
   var notReached = [];
   latestTeamResponses_().forEach(function (entry) {
-    if (Date.now() - started > TIME_BUDGET_MS) notReached.push(String(entry.answers[Q.team]).trim());
+    var key = teamKey_(entry.answers[Q.team]);
+    if (onlyKeys && onlyKeys.indexOf(key) === -1) return;
+    if (Date.now() - started > TIME_BUDGET_MS) notReached.push(key);
     else processTeam_(entry.answers, entry.when);
   });
   refreshJudgeTeamList();
-  if (notReached.length) {
-    tell_(
-      'Stopped before the time limit. Not re-checked: ' +
-        notReached.join(', ') +
-        '. Their earlier rows are unchanged. Run it again to continue.'
-    );
-  }
+  return notReached;
 }
 
 function rebuildJudgeScores() {
@@ -170,7 +181,7 @@ function rebuildJudgeScores() {
   });
 }
 
-/** Writes a briefing for every team whose latest submission has none, or whose last attempt failed. */
+/** Writes a briefing for every team whose repository has none, or whose last attempt failed for a reason that may pass. */
 function writeMissingBriefings() {
   if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
     tell_('No ANTHROPIC_API_KEY script property is set, so no briefings were written.');
@@ -182,31 +193,28 @@ function writeMissingBriefings() {
   });
   var done = {};
   readRows_(sheet, BRIEFING_HEADERS.length).forEach(function (row) {
-    done[teamKey_(row[1]) + '|' + teamKey_(row[3])] = !/^No briefing:/.test(String(row[4]));
+    done[teamKey_(row[1]) + '|' + teamKey_(row[3])] = !isRetryableBriefing_(row[4]);
   });
-  var left = [];
+  var left = 0;
   latestTeamResponses_().forEach(function (entry) {
     var a = entry.answers;
     var repo = parseRepo_(a[Q.repo]);
-    var label = repo ? repo.owner + '/' + repo.repo : String(a[Q.repo] || '').trim();
+    if (!repo) return; // Nothing to brief on until the team submits a repository.
+    var label = repo.owner + '/' + repo.repo;
     if (done[teamKey_(a[Q.team]) + '|' + teamKey_(label)]) return;
     if (Date.now() - started > TIME_BUDGET_MS) {
-      left.push(String(a[Q.team]).trim());
+      left++;
       return;
     }
-    var source = '';
+    var team = { team: String(a[Q.team]).trim(), track: a[Q.track], repoLabel: label, why: a[Q.why], source: '' };
     try {
-      if (repo) source = scanRepo_(repo).source;
+      team.source = scanRepo_(repo).source;
     } catch (err) {
-      // The briefing says no source could be read.
+      team.readError = err.message;
     }
-    writeBriefing_(
-      { team: String(a[Q.team]).trim(), track: a[Q.track], repoLabel: label, why: a[Q.why], source: source },
-      entry.when
-    );
+    writeBriefing_(team, entry.when);
   });
-  if (left.length)
-    tell_('Stopped before the time limit. No briefing yet for: ' + left.join(', ') + '. Run it again to continue.');
+  if (left) tell_('Stopped before the time limit. ' + left + ' teams have no briefing yet. Run it again to continue.');
 }
 
 /**
@@ -242,6 +250,8 @@ function prepareFinish() {
 /** The scheduled entry point. If the cut-off was moved later, an early trigger books the new time instead of closing. */
 function closeAndFinalise() {
   if (Date.now() >= new Date(EVENT.cutoffIso).getTime() - 60000) {
+    // Only when closing: an early trigger must not delete the close it booked.
+    removeTriggers_('closeAndFinalise');
     closeNow();
     return;
   }
@@ -264,8 +274,37 @@ function closeNow() {
     // The wording is a courtesy and must never stop the re-check.
   }
   props.setProperty('FINALISED', new Date().toISOString());
-  recheckAllTeams();
-  buildLeaderboard();
+  finishRecheck_(recheckTeams_(null));
+}
+
+/**
+ * Continues a close that ran out of time: re-checks the teams it did not
+ * reach, then builds the leaderboard. Scheduled by finishRecheck_ only.
+ */
+function continueFinalise() {
+  removeTriggers_('continueFinalise');
+  var props = PropertiesService.getScriptProperties();
+  var pending = JSON.parse(props.getProperty('RECHECK_PENDING') || '[]');
+  props.deleteProperty('RECHECK_PENDING');
+  finishRecheck_(recheckTeams_(pending));
+}
+
+/** Builds the leaderboard when every team is re-checked; otherwise books another run a minute later. */
+function finishRecheck_(notReached) {
+  if (!notReached.length) {
+    buildLeaderboard();
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty('RECHECK_PENDING', JSON.stringify(notReached));
+  ScriptApp.newTrigger('continueFinalise').timeBased().after(60000).create();
+  Logger.log(notReached.length + ' teams left to re-check; continuing in a minute.');
+}
+
+/** One-off triggers stay listed after they fire; remove them so they do not pile up against the quota. */
+function removeTriggers_(handler) {
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === handler) ScriptApp.deleteTrigger(trigger);
+  });
 }
 
 /** Creates the payout and Builder Hub forms with their answers in tabs of this spreadsheet. Runs once. */

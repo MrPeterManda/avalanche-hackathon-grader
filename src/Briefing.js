@@ -122,12 +122,19 @@ function askForBriefing_(team) {
   return briefingText_(JSON.parse(res.getContentText()));
 }
 
+/** A briefing that failed for a reason that may have passed: worth asking again. */
+function isRetryableBriefing_(text) {
+  return /^No briefing: (the repository could not be read|Claude API|the AI)/.test(String(text || ''));
+}
+
 /** Writes one briefing row. A failure is recorded as text and never affects a score. */
 function writeBriefing_(team, when) {
   if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) return;
   var text;
   try {
-    text = team.source ? askForBriefing_(team) : 'No briefing: no Solidity source could be read from the repository.';
+    if (team.readError) text = 'No briefing: the repository could not be read (' + team.readError + ').';
+    else if (!team.source) text = 'No briefing: the repository has no Solidity source yet.';
+    else text = askForBriefing_(team);
   } catch (err) {
     text = 'No briefing: ' + err.message + '. Scores are not affected.';
   }

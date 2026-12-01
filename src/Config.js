@@ -39,7 +39,8 @@ var GITHUB = {
   maxSourceFiles: 20,
   maxSourceBytes: 200000,
   maxCommitsRead: 100,
-  // A README shorter than this is treated as the default placeholder.
+  // A README must be longer than this to count; it filters out empty stubs, not
+  // the longer templates some tools generate.
   minReadmeBytes: 200,
 };
 
@@ -63,10 +64,12 @@ var BRIEFING = {
   maxSourceChars: 120000,
 };
 
-// Apps Script stops a run at six minutes; long jobs stop starting new work
-// well before that and say what is left.
-var TIME_BUDGET_MS = 200000;
-var LOCK_WAIT_MS = 240000;
+// Apps Script stops a run at six minutes. Long jobs stop starting new work
+// after this, leaving room for one slow team to finish, and say what is left.
+var TIME_BUDGET_MS = 150000;
+// Writes take a moment; a long wait means something is stuck, and the trigger
+// is better failing visibly than holding the queue.
+var LOCK_WAIT_MS = 60000;
 
 var TAB = {
   auto: 'Auto',
@@ -91,9 +94,6 @@ var Q = {
   why: 'Why does this need a blockchain?',
   demo: 'Demo link (optional)',
 };
-
-// A team can register with these and send the rest later.
-var REQUIRED_AT_REGISTRATION = [Q.team, Q.track, Q.members];
 
 // Judges form questions and the most each one can score.
 var J = {
