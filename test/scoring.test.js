@@ -95,13 +95,47 @@ test('tests, dependencies and contracts are told apart by path', () => {
   assert.ok(!src.isContractPath_('script/Deploy.s.sol') && !src.isContractPath_('test/LayBy.t.sol'));
 });
 
-test('keeping the starter contract unchanged earns no access-control points', () => {
-  const starterOnly = src.STARTER_SOURCE;
-  assert.equal(src.accessControlScore_(starterOnly, src.makeSketch_(starterOnly)), 0);
+test('the starter contract earns no access-control points, even with lines added to it', () => {
+  assert.equal(src.accessControlScore_(src.STARTER_SOURCE), 0);
+  const tweaked = src.STARTER_SOURCE.replace('updateCount += 1;', 'updateCount += 2;');
+  assert.equal(src.accessControlScore_(tweaked), 0);
   const own =
-    starterOnly +
-    '\ncontract Vault { mapping(address => uint256) public paid; function pay() external { require(msg.sender != address(0)); paid[msg.sender] += 1; } }';
-  assert.equal(src.accessControlScore_(own, src.makeSketch_(own)), 5);
+    src.STARTER_SOURCE +
+    '\ncontract Vault { mapping(address => bool) public isMember; function pay() external { require(isMember[msg.sender], "members only"); } }';
+  assert.equal(src.accessControlScore_(own), 5);
+});
+
+test("copied libraries and framework examples are never read as the team's own code", () => {
+  assert.ok(src.isVendorPath_('contracts/@openzeppelin/contracts/access/Ownable.sol'));
+  assert.ok(src.isVendorPath_('src/openzeppelin-contracts/token/ERC20.sol'));
+  assert.ok(!src.isVendorPath_('contracts/MyVault.sol'));
+  for (const path of [
+    'contracts/Lock.sol',
+    'src/Counter.sol',
+    'contracts/2_Owner.sol',
+    'test/Counter.t.sol',
+    'test/Lock.ts',
+  ]) {
+    assert.ok(src.isTemplatePath_(path), path);
+  }
+  assert.ok(!src.isTemplatePath_('contracts/LayBy.sol'));
+});
+
+test('a placeholder in the test folder is not a test', () => {
+  assert.ok(!src.isTestPath_('test/.gitkeep'));
+  assert.ok(src.isTestPath_('test/vault/Vault.t.sol'));
+});
+
+test('equal totals share a rank', () => {
+  const when = new Date();
+  const rows = src.leaderboardRows_(
+    [autoRow(when, 'A', 10, 50), autoRow(when, 'B', 10, 40), autoRow(when, 'C', 10, 40), autoRow(when, 'D', 10, 30)],
+    []
+  );
+  assert.deepEqual(
+    [...rows].map((r) => r[0]),
+    [1, 2, 2, 4]
+  );
 });
 
 test('a team name read back from the sheet as a formula is written to the leaderboard as text', () => {

@@ -27,23 +27,44 @@ function repoPath_(repo) {
 }
 
 /**
- * Reads what the automatic checks need from a repository: whether it has a
+ * Reads what the automatic checks need from a repository, as it stood at its
+ * last commit before the cut-off (or now, during the event): whether it has a
  * README and tests, its contract source (capped in files and bytes, read in
- * path order so the cap falls on the team's own folders before libraries'),
- * and when the work was done.
+ * path order), and when the work was done. A commit's date is set by whoever
+ * makes it, so the pin stops honest late pushes, not a deliberate backdate.
  */
 function scanRepo_(repo) {
   var base = repoPath_(repo);
   var meta = githubGet_(base);
-  var branch = String(meta.default_branch || '');
-  var tree = githubGet_(base + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1').tree || [];
+  var until = new Date(Math.min(Date.now(), new Date(EVENT.cutoffIso).getTime())).toISOString();
+  var commits = githubGet_(
+    base +
+      '/commits?per_page=' +
+      GITHUB.maxCommitsRead +
+      '&sha=' +
+      encodeURIComponent(String(meta.default_branch || '')) +
+      '&until=' +
+      encodeURIComponent(until)
+  );
+  var ref = commits.length ? String(commits[0].sha) : '';
+  if (!isGitObjectId_(ref)) throw new Error('no commit before the cut-off');
+  var counts = commitCounts_(commits, EVENT.startIso);
+  var tree = githubGet_(base + '/git/trees/' + ref + '?recursive=1').tree || [];
 
-  var out = { readme: false, testFiles: 0, sourceFiles: 0, source: '', created: String(meta.created_at || '') };
+  var out = {
+    readme: false,
+    testFiles: 0,
+    sourceFiles: 0,
+    source: '',
+    created: String(meta.created_at || ''),
+    commitsBefore: counts.before,
+    commitsTotal: counts.total,
+  };
   var contracts = [];
   tree.forEach(function (f) {
     if (f.type !== 'blob') return;
     if (isReadmePath_(f.path) && (f.size || 0) > GITHUB.minReadmeBytes) out.readme = true;
-    if (isVendorPath_(f.path)) return;
+    if (isVendorPath_(f.path) || isTemplatePath_(f.path)) return;
     if (isTestPath_(f.path)) out.testFiles++;
     else if (isContractPath_(f.path) && isGitObjectId_(f.sha)) contracts.push(f);
   });
@@ -52,26 +73,14 @@ function scanRepo_(repo) {
     return a.path < b.path ? -1 : 1;
   });
   var bytes = 0;
-  for (var i = 0; i < contracts.length && i < GITHUB.maxSourceFiles; i++) {
-    if (bytes + (contracts[i].size || 0) > GITHUB.maxSourceBytes) break;
+  for (var i = 0; i < contracts.length && out.sourceFiles < GITHUB.maxSourceFiles; i++) {
+    // One oversized file (a flattened contract, say) is skipped, not allowed to end the read.
+    if (bytes + (contracts[i].size || 0) > GITHUB.maxSourceBytes) continue;
     var text = readBlob_(base, contracts[i].sha);
     bytes += text.length;
     // A comment line, so the file marker does not change the similarity sketch.
     out.source += '\n// FILE: ' + contracts[i].path.replace(/[\r\n]/g, ' ') + '\n' + text;
     out.sourceFiles++;
-  }
-
-  try {
-    var commits = githubGet_(
-      base + '/commits?per_page=' + GITHUB.maxCommitsRead + '&sha=' + encodeURIComponent(branch)
-    );
-    var counts = commitCounts_(commits, EVENT.startIso);
-    out.commitsBefore = counts.before;
-    out.commitsTotal = counts.total;
-  } catch (err) {
-    // The commit history is evidence for the judges, not a scored check.
-    out.commitsBefore = -1;
-    out.commitsTotal = -1;
   }
   return out;
 }

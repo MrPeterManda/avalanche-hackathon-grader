@@ -35,12 +35,28 @@ function transactionScore_(successful) {
 
 function isVendorPath_(path) {
   // .deps is where Remix keeps the libraries a workspace imports.
-  return /(^|\/)(node_modules|lib|\.deps|dependencies|artifacts|cache|out|typechain[^/]*)\//i.test(path);
+  return (
+    /(^|\/)(node_modules|lib|\.deps|dependencies|artifacts|cache|out|typechain[^/]*)\//i.test(path) ||
+    // A copied package keeps its npm scope or its name as a folder, wherever it is put.
+    /(^|\/)(@[^/]+|openzeppelin[^/]*)\//i.test(path)
+  );
 }
 
+/**
+ * The example files that Hardhat, Foundry and Remix create in a new project.
+ * Left in place they are not the team's work, so they are neither compared nor scored.
+ */
+function isTemplatePath_(path) {
+  return (
+    /(^|\/)(Lock|Counter|1_Storage|2_Owner|3_Ballot)\.sol$/.test(path) ||
+    /(^|\/)(Counter\.t\.sol|Lock\.(js|ts)|\w*Ballot_test\.sol)$/.test(path)
+  );
+}
+
+/** A test file in a language a hackathon project uses; a placeholder such as .gitkeep is not a test. */
 function isTestPath_(path) {
   return (
-    /(^|\/)(tests?|__tests__|spec)\//i.test(path) ||
+    /(^|\/)(tests?|__tests__|spec)\/(.*\/)?[^/]+\.(sol|js|ts|mjs|cjs|py)$/i.test(path) ||
     /\.t\.sol$/i.test(path) ||
     /\.(test|spec)\.(js|ts|mjs|cjs)$/i.test(path) ||
     /(^|\/)test_[^/]*\.py$/i.test(path)
@@ -70,11 +86,12 @@ function hasAccessControl_(src) {
 }
 
 /**
- * Access control earns its points only in code the team wrote: the starter
- * contract already has an owner check, so keeping it unchanged scores nothing.
+ * Access control earns its points only in code the team wrote. Lines that
+ * match the starter contract are taken out first, because the starter already
+ * has an owner check; keeping it, even with additions, scores nothing for it.
  */
-function accessControlScore_(source, ownSketch) {
-  return ownSketch.length && hasAccessControl_(source) ? 5 : 0;
+function accessControlScore_(source) {
+  return hasAccessControl_(withoutStarterLines_(source)) ? 5 : 0;
 }
 
 /** How many of these commits (GitHub API objects) are dated before the event started. */
@@ -147,7 +164,7 @@ function latestSketches_(rows) {
         key: key,
         team: String(row[1]).trim(),
         when: row[0],
-        sketch: String(row[3]).split(' ').map(Number),
+        sketch: String(row[3]).trim() ? String(row[3]).trim().split(' ').map(Number) : [],
       };
     }
   });
@@ -199,8 +216,9 @@ function leaderboardRows_(autoRows, judgeRows) {
   out.sort(function (a, b) {
     return b[6] - a[6];
   });
+  // Equal totals share a rank (1, 2, 2, 4): the order of submission is not a tie-breaker.
   out.forEach(function (row, i) {
-    row[0] = i + 1;
+    row[0] = i > 0 && row[6] === out[i - 1][6] ? out[i - 1][0] : i + 1;
   });
   return out;
 }

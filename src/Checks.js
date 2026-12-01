@@ -47,6 +47,8 @@ function checkTeam_(answers) {
     contract: contract,
     repoLabel: repoScores.label,
     hasRepo: repoScores.hasRepo,
+    // A failed network check says nothing about the team's work.
+    checkFailed: Boolean(repoScores.readError) || flags.indexOf('Fuji check failed; re-check this team') !== -1,
     readError: repoScores.readError,
     source: repoScores.source,
     sketch: repoScores.sketch,
@@ -87,7 +89,7 @@ function checkRepository_(typed, flags, notes) {
     out.tests = info.testFiles > 0 ? 5 : 0;
     out.source = info.source;
     out.sketch = makeSketch_(info.source);
-    out.access = accessControlScore_(info.source, out.sketch);
+    out.access = accessControlScore_(info.source);
     notes.push(info.sourceFiles + ' Solidity files read, ' + info.testFiles + ' test files found');
     if (info.sourceFiles)
       notes.push(ownCodeShare_(info.source) + "% of the contract code is the team's own, not the starter's");
@@ -165,14 +167,27 @@ function finishTeam_(result, ss, when) {
   ];
 }
 
-/** Checks one submission and records it. Returns the check result for the briefing. */
-function processTeam_(answers, when) {
+/**
+ * Checks one submission and records it. With keepGoodRow, used by re-checks,
+ * a check that failed on the network does not replace the team's last row:
+ * a passing outage must not cost a team points it has already earned.
+ * Returns the check result, with recorded set to false when nothing was written.
+ */
+function processTeam_(answers, when, keepGoodRow) {
   var result = checkTeam_(answers);
-  withScriptLock_(function () {
+  result.recorded = withScriptLock_(function () {
     var ss = openSheet_();
+    var key = teamKey_(result.team);
+    if (keepGoodRow && result.checkFailed) {
+      var previous = latestAutoRows_(ss).filter(function (row) {
+        return teamKey_(row[AUTO_COL.team]) === key;
+      });
+      if (previous.length) return false;
+    }
     finishTeam_(result, ss, when);
     ss.getSheetByName(TAB.auto).appendRow(result.row);
-    if (result.sketch.length) {
+    // Recorded even when empty, so a team's replaced code stops being compared.
+    if (result.hasRepo && !result.readError) {
       ss.getSheetByName(TAB.fingerprints).appendRow([
         when,
         safeCell_(result.team),
@@ -180,6 +195,7 @@ function processTeam_(answers, when) {
         result.sketch.join(' '),
       ]);
     }
+    return true;
   });
   return result;
 }

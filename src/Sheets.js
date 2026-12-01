@@ -21,15 +21,23 @@ function withScriptLock_(fn) {
   }
 }
 
-function addTab_(ss, name, headers) {
+/**
+ * Adds a tab with bold, frozen headers. Columns that hold names or links are
+ * formatted as plain text, so a team called "3.0" or "1/2" is not turned into
+ * a number or a date and still matches its own earlier rows.
+ */
+function addTab_(ss, name, headers, textColumns) {
   var sheet = ss.insertSheet(name, ss.getNumSheets());
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
   sheet.setFrozenRows(1);
+  (textColumns || []).forEach(function (index) {
+    sheet.getRange(1, index + 1, sheet.getMaxRows(), 1).setNumberFormat('@');
+  });
   return sheet;
 }
 
 function ensureTab_(ss, name, headers) {
-  return ss.getSheetByName(name) || addTab_(ss, name, headers);
+  return ss.getSheetByName(name) || addTab_(ss, name, headers, TEXT_COLUMNS[name]);
 }
 
 /** Every row under the header, as many columns as the header has. */

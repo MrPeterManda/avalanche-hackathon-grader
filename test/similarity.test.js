@@ -70,3 +70,11 @@ test('only the newest sketch of each team is compared, so replaced code stops co
     ]
   );
 });
+
+test("a newer submission with no code of its own clears the team's earlier sketch", () => {
+  const rows = [
+    [new Date('2026-11-28T10:00:00Z'), 'Beta', 'b/repo', '1 2 3'],
+    [new Date('2026-11-28T12:00:00Z'), 'Beta', 'b/repo', ''],
+  ];
+  assert.deepEqual([...src.latestSketches_(rows)[0].sketch], []);
+});

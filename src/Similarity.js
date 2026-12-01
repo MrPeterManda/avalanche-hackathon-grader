@@ -109,6 +109,25 @@ function starterHashSet_() {
   return starterHashes_;
 }
 
+function normaliseLine_(line) {
+  return line.replace(/\s+/g, ' ').trim();
+}
+
+var starterLines_ = null;
+
+/** The source, cleaned, with every line that also occurs in the starter contract removed. */
+function withoutStarterLines_(src) {
+  if (!starterLines_) {
+    starterLines_ = toSet_(cleanSource_(STARTER_SOURCE).split('\n').map(normaliseLine_));
+  }
+  return cleanSource_(src)
+    .split('\n')
+    .filter(function (line) {
+      return !starterLines_[normaliseLine_(line)];
+    })
+    .join('\n');
+}
+
 /** Bottom-k sketch: sorted, distinct, starter k-grams removed, at most sketchSize long. */
 function makeSketch_(src) {
   var starter = starterHashSet_();

@@ -168,6 +168,15 @@ var LEADER_HEADERS = [
   'Flags',
 ];
 
+// Columns formatted as plain text in each tab (zero-based), see addTab_.
+var TEXT_COLUMNS = {
+  Auto: [1, 2, 3, 4, 5],
+  Judges: [1, 2],
+  Leaderboard: [1, 2],
+  Fingerprints: [1, 2, 3],
+  Briefing: [1, 2, 3],
+};
+
 var FINGERPRINT_HEADERS = ['Timestamp', 'Team', 'Repository', 'Sketch'];
 
 var BRIEFING_HEADERS = [
