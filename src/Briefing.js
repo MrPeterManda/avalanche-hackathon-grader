@@ -129,8 +129,17 @@ function isRetryableBriefing_(text) {
 }
 
 /** Writes one briefing row. A failure is recorded as text and never affects a score. */
+/**
+ * Briefings send team code to Anthropic, so they run only when the key is set
+ * and the team form, as built by setup(), told teams so.
+ */
+function briefingsAllowed_() {
+  var props = PropertiesService.getScriptProperties();
+  return Boolean(props.getProperty('ANTHROPIC_API_KEY')) && props.getProperty('AI_NOTICE_SHOWN') === 'yes';
+}
+
 function writeBriefing_(team, when) {
-  if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) return;
+  if (!briefingsAllowed_()) return;
   var text;
   try {
     if (team.readError) text = 'No briefing: the repository could not be read (' + team.readError + ').';

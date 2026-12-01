@@ -18,14 +18,12 @@ function setup() {
         'Add the ' + name + ' script property first (Project Settings, Script Properties). Nothing was changed.'
       );
   });
-  if (EVENT.organisers === 'to be set' || EVENT.privacyContact === 'to be set') {
-    throw new Error(
-      'Set EVENT.organisers and EVENT.privacyContact in Config.js first: every form names them in its privacy notice.'
-    );
-  }
-  if (!props.getProperty('ANTHROPIC_API_KEY')) {
+  assertPrivacyConfigured_();
+  // Recorded once: the team form either mentions the AI service or it does not,
+  // and briefings may run only if it does (see briefingsAllowed_).
+  var aiNotice = briefingsEnabled_();
+  if (!aiNotice)
     Logger.log('No ANTHROPIC_API_KEY: briefings are off and the team form does not mention an AI service.');
-  }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   [TAB.auto, TAB.judges, TAB.leaderboard, TAB.fingerprints, TAB.links].forEach(function (name) {
     if (ss.getSheetByName(name)) throw new Error('A tab named "' + name + '" already exists. Nothing was changed.');
@@ -49,6 +47,7 @@ function setup() {
   ScriptApp.newTrigger('onJudgeSubmit').forForm(judges.form).onFormSubmit().create();
 
   props.setProperties({
+    AI_NOTICE_SHOWN: aiNotice ? 'yes' : 'no',
     SETUP_DONE: new Date().toISOString(),
     SHEET_ID: ss.getId(),
     TEAM_FORM_ID: teamForm.getId(),
@@ -207,8 +206,11 @@ function rebuildJudgeScores() {
 
 /** Writes a briefing for every team whose repository has none, or whose last attempt failed for a reason that may pass. */
 function writeMissingBriefings() {
-  if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
-    tell_('No ANTHROPIC_API_KEY script property is set, so no briefings were written.');
+  if (!briefingsAllowed_()) {
+    tell_(
+      'No briefings were written: they need an ANTHROPIC_API_KEY script property, and a team form whose privacy ' +
+        'notice says code goes to an AI service (add the key before running setup()).'
+    );
     return;
   }
   var started = Date.now();
@@ -351,8 +353,18 @@ function removeTriggers_(handler) {
   });
 }
 
+/** Stops before any form is built while the privacy notice would name no one. */
+function assertPrivacyConfigured_() {
+  if (!isPrivacyConfigured_(EVENT)) {
+    throw new Error(
+      'Set EVENT.organisers and EVENT.privacyContact in Config.js first: every form names them in its privacy notice.'
+    );
+  }
+}
+
 /** Creates the payout and Builder Hub forms with their answers in tabs of this spreadsheet. Runs once. */
 function createFollowUpForms_() {
+  assertPrivacyConfigured_();
   var props = PropertiesService.getScriptProperties();
   var ss = openSheet_();
   if (ss.getSheetByName(TAB.payout) || ss.getSheetByName(TAB.builderHub)) {

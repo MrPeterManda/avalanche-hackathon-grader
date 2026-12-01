@@ -7,8 +7,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ### Changed
 
 - The team form's privacy notice says, when briefings are on, that repository code and the why-blockchain answer go to Anthropic, an AI service outside South Africa.
-- `setup()` refuses to run until the privacy contact is set.
-- A redundant assignment flagged by ESLint 10 is removed.
+- `setup()` and the follow-up forms refuse to run until the privacy contact is set.
+- Briefings run only if the team form was built with the AI notice: adding the key after `setup()` no longer sends code without telling teams.
+- A redundant assignment that newer ESLint versions report is removed.
 
 ## [1.0.0] - 2026-12-01
 

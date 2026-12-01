@@ -47,6 +47,14 @@ function privacyNotice_(purpose, sentToAi) {
   );
 }
 
+/** True when both privacy settings hold real text rather than the placeholder or nothing. */
+function isPrivacyConfigured_(event) {
+  return [event.organisers, event.privacyContact].every(function (value) {
+    var text = String(value || '').trim();
+    return text !== '' && text.toLowerCase() !== 'to be set';
+  });
+}
+
 /** True when the judge briefings are switched on, so the team form must say where code is sent. */
 function briefingsEnabled_() {
   return Boolean(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY'));
