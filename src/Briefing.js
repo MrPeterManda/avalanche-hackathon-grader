@@ -19,7 +19,8 @@ function neutraliseTags_(text) {
 }
 
 function briefingPrompt_(team) {
-  var track = String(team.track || '');
+  // The track is shown outside the untrusted tags, so only a listed track is used.
+  var track = EVENT.tracks.indexOf(team.track) !== -1 ? team.track : '';
   var source = String(team.source || '');
   var truncated = source.length > BRIEFING.maxSourceChars;
   return [

@@ -26,10 +26,10 @@ function setup() {
   var teamForm = buildTeamForm_();
   var judges = buildJudgeForm_();
 
-  addTab_(ss, TAB.auto, AUTO_HEADERS);
-  addTab_(ss, TAB.judges, JUDGE_HEADERS);
-  addTab_(ss, TAB.leaderboard, LEADER_HEADERS);
-  addTab_(ss, TAB.fingerprints, FINGERPRINT_HEADERS).hideSheet();
+  addTab_(ss, TAB.auto, AUTO_HEADERS, TEXT_COLUMNS[TAB.auto]);
+  addTab_(ss, TAB.judges, JUDGE_HEADERS, TEXT_COLUMNS[TAB.judges]);
+  addTab_(ss, TAB.leaderboard, LEADER_HEADERS, TEXT_COLUMNS[TAB.leaderboard]);
+  addTab_(ss, TAB.fingerprints, FINGERPRINT_HEADERS, TEXT_COLUMNS[TAB.fingerprints]).hideSheet();
   addTab_(ss, TAB.links, ['Form', 'Public link', 'Edit link'])
     .getRange(2, 1, 2, 3)
     .setValues([
@@ -138,32 +138,48 @@ function buildLeaderboard() {
 
 /** Menu item: re-checks the latest on-time submission of every team. */
 function recheckAllTeams() {
-  var notReached = recheckTeams_(null);
-  if (notReached.length) {
-    tell_(
-      'Stopped before the time limit. ' +
-        notReached.length +
-        ' teams not re-checked; their earlier rows are unchanged. Run it again to continue.'
-    );
+  var outcome = recheckTeams_(null);
+  var said = [];
+  if (outcome.notReached.length) {
+    said.push(outcome.notReached.length + ' teams were not re-checked in time; run it again to continue.');
   }
+  if (outcome.kept.length) {
+    said.push('The check failed for ' + outcome.kept.join(', ') + ', so their earlier rows stand.');
+  }
+  if (said.length) tell_(said.join(' '));
 }
 
 /**
  * Re-checks the latest on-time submission of each team, or only of the teams
  * whose keys are listed, and appends fresh rows. Nothing is cleared, so a run
- * that stops early loses nothing. Returns the keys of the teams not reached.
+ * that stops early loses nothing. A team whose check fails on the network
+ * keeps its earlier row. Returns the keys of the teams not reached (out of
+ * time, or an error) and the names of the teams whose earlier row was kept.
  */
 function recheckTeams_(onlyKeys) {
   var started = Date.now();
-  var notReached = [];
+  var outcome = { notReached: [], kept: [] };
   latestTeamResponses_().forEach(function (entry) {
     var key = teamKey_(entry.answers[Q.team]);
     if (onlyKeys && onlyKeys.indexOf(key) === -1) return;
-    if (Date.now() - started > TIME_BUDGET_MS) notReached.push(key);
-    else processTeam_(entry.answers, entry.when);
+    if (Date.now() - started > TIME_BUDGET_MS) {
+      outcome.notReached.push(key);
+      return;
+    }
+    try {
+      if (!processTeam_(entry.answers, entry.when, true).recorded)
+        outcome.kept.push(String(entry.answers[Q.team]).trim());
+    } catch (err) {
+      Logger.log('Re-check of one team failed and will be retried: ' + err.message);
+      outcome.notReached.push(key);
+    }
   });
-  refreshJudgeTeamList();
-  return notReached;
+  try {
+    refreshJudgeTeamList();
+  } catch (err) {
+    Logger.log('Judge list not refreshed: ' + err.message);
+  }
+  return outcome;
 }
 
 function rebuildJudgeScores() {
@@ -229,7 +245,7 @@ function prepareFinish() {
     createFollowUpForms_();
     said.push('The prize payout and Builder Hub forms are created; their links are on the Links tab.');
   }
-  if (props.getProperty('FINALISED')) said.push('Submissions were already closed and finalised.');
+  if (props.getProperty('CLOSED')) said.push('Submissions were already closed.');
   else if (props.getProperty('CUTOFF_SCHEDULED')) said.push('The close was already scheduled.');
   else {
     var at = new Date(EVENT.cutoffIso);
@@ -263,8 +279,12 @@ function closeAndFinalise() {
   });
 }
 
-/** Closes the team form, re-checks every team on the same footing and builds the leaderboard. Safe to run again. */
+/**
+ * Closes the team form and starts the final re-check of every team; the
+ * leaderboard is built when the re-check is complete. Safe to run again.
+ */
 function closeNow() {
+  removeTriggers_('closeAndFinalise');
   var props = PropertiesService.getScriptProperties();
   var form = FormApp.openById(props.getProperty('TEAM_FORM_ID'));
   form.setAcceptingResponses(false);
@@ -273,31 +293,47 @@ function closeNow() {
   } catch (err) {
     // The wording is a courtesy and must never stop the re-check.
   }
-  props.setProperty('FINALISED', new Date().toISOString());
-  finishRecheck_(recheckTeams_(null));
+  props.setProperty('CLOSED', new Date().toISOString());
+  var keys = latestTeamResponses_().map(function (entry) {
+    return teamKey_(entry.answers[Q.team]);
+  });
+  props.setProperties({ RECHECK_PENDING: JSON.stringify(keys), RECHECK_ROUNDS: '0' });
+  continueFinalise();
 }
+
+var MAX_RECHECK_ROUNDS_ = 5;
 
 /**
- * Continues a close that ran out of time: re-checks the teams it did not
- * reach, then builds the leaderboard. Scheduled by finishRecheck_ only.
+ * One round of the final re-check. The next round is booked before any work
+ * starts, so an error or Apps Script's six-minute limit cannot strand the
+ * close; the pending list is updated only after the round. When nothing is
+ * pending, or after MAX_RECHECK_ROUNDS_ rounds, the leaderboard is built.
  */
 function continueFinalise() {
-  removeTriggers_('continueFinalise');
   var props = PropertiesService.getScriptProperties();
   var pending = JSON.parse(props.getProperty('RECHECK_PENDING') || '[]');
-  props.deleteProperty('RECHECK_PENDING');
-  finishRecheck_(recheckTeams_(pending));
-}
-
-/** Builds the leaderboard when every team is re-checked; otherwise books another run a minute later. */
-function finishRecheck_(notReached) {
-  if (!notReached.length) {
-    buildLeaderboard();
-    return;
+  var round = Number(props.getProperty('RECHECK_ROUNDS') || 0) + 1;
+  removeTriggers_('continueFinalise');
+  if (pending.length && round <= MAX_RECHECK_ROUNDS_) {
+    ScriptApp.newTrigger('continueFinalise')
+      .timeBased()
+      .after(7 * 60000)
+      .create();
+    props.setProperty('RECHECK_ROUNDS', String(round));
+    var outcome = recheckTeams_(pending);
+    if (outcome.kept.length) Logger.log('Earlier rows kept after a failed check: ' + outcome.kept.length + ' teams.');
+    pending = outcome.notReached;
+    props.setProperty('RECHECK_PENDING', JSON.stringify(pending));
+    if (pending.length) return; // The booked round continues.
   }
-  PropertiesService.getScriptProperties().setProperty('RECHECK_PENDING', JSON.stringify(notReached));
-  ScriptApp.newTrigger('continueFinalise').timeBased().after(60000).create();
-  Logger.log(notReached.length + ' teams left to re-check; continuing in a minute.');
+  if (pending.length)
+    Logger.log(
+      pending.length + ' teams still not re-checked after ' + MAX_RECHECK_ROUNDS_ + ' rounds; their earlier rows stand.'
+    );
+  removeTriggers_('continueFinalise');
+  buildLeaderboard();
+  props.deleteProperty('RECHECK_PENDING');
+  props.setProperty('FINALISED', new Date().toISOString());
 }
 
 /** One-off triggers stay listed after they fire; remove them so they do not pile up against the quota. */
