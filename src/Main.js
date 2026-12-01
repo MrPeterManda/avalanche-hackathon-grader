@@ -18,6 +18,14 @@ function setup() {
         'Add the ' + name + ' script property first (Project Settings, Script Properties). Nothing was changed.'
       );
   });
+  if (EVENT.organisers === 'to be set' || EVENT.privacyContact === 'to be set') {
+    throw new Error(
+      'Set EVENT.organisers and EVENT.privacyContact in Config.js first: every form names them in its privacy notice.'
+    );
+  }
+  if (!props.getProperty('ANTHROPIC_API_KEY')) {
+    Logger.log('No ANTHROPIC_API_KEY: briefings are off and the team form does not mention an AI service.');
+  }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   [TAB.auto, TAB.judges, TAB.leaderboard, TAB.fingerprints, TAB.links].forEach(function (name) {
     if (ss.getSheetByName(name)) throw new Error('A tab named "' + name + '" already exists. Nothing was changed.');
@@ -362,7 +370,7 @@ function createFollowUpForms_() {
   SpreadsheetApp.openById(ss.getId())
     .getSheets()
     .forEach(function (sheet) {
-      var url = '';
+      var url;
       try {
         url = sheet.getFormUrl() || '';
       } catch (err) {

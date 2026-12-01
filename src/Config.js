@@ -11,8 +11,9 @@ var EVENT = {
   location: 'Johannesburg',
   // Named in every form's privacy notice (POPIA section 18): who collects the
   // answers, a contact for questions, and how long the answers are kept.
-  organisers: 'the event organisers',
-  privacyContact: 'the organisers at the event',
+  // setup() refuses to run while either still reads 'to be set'.
+  organisers: "Team1 South Africa, WeThinkCode_ and Africa's Blockchain Club",
+  privacyContact: 'to be set',
   retentionDays: 90,
   // South African time. Submissions stamped after the cut-off never count.
   startIso: '2026-11-28T09:00:00+02:00',

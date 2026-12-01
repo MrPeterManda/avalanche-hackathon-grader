@@ -55,4 +55,10 @@ test('every form ends with a privacy notice naming who collects, why and for how
   const notice = src.privacyNotice_('pay the prize to the right wallet');
   assert.match(notice, /collect these answers to pay the prize to the right wallet/);
   assert.match(notice, new RegExp('deleted ' + src.EVENT.retentionDays + ' days after the event'));
+  assert.ok(!/Anthropic/.test(notice));
+});
+
+test('when briefings are on, the team form says code and answers go to an AI service abroad', () => {
+  const notice = src.privacyNotice_('score the hackathon', true);
+  assert.match(notice, /sent to Anthropic, an AI service outside South Africa/);
 });

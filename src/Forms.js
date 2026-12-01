@@ -23,21 +23,33 @@ var ADDRESS_PATTERN_ = '\\s*0x[a-fA-F0-9]{40}\\s*';
 
 /**
  * The privacy notice every form ends with, as POPIA section 18 asks: who
- * collects the answers, why, who sees them and how long they are kept.
+ * collects the answers, why, who sees them, where they go and how long they
+ * are kept. The team form also says when code and answers go to an AI service.
  */
-function privacyNotice_(purpose) {
+function privacyNotice_(purpose, sentToAi) {
   return (
     '\n\nPrivacy: ' +
     EVENT.organisers +
     ' collect these answers to ' +
     purpose +
     '. ' +
-    'Only the organisers and judges see them. They are deleted ' +
+    'Only the organisers and judges see them' +
+    (sentToAi
+      ? ', except that your repository code and your answer on why your project needs a blockchain are sent to ' +
+        'Anthropic, an AI service outside South Africa, to write a briefing for the judges'
+      : '') +
+    '. They are deleted ' +
     EVENT.retentionDays +
-    ' days after the event, or sooner on request. Questions or requests: ' +
+    ' days after the event, or sooner on request. ' +
+    'Questions or requests: ' +
     EVENT.privacyContact +
     '.'
   );
+}
+
+/** True when the judge briefings are switched on, so the team form must say where code is sent. */
+function briefingsEnabled_() {
+  return Boolean(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY'));
 }
 
 function applyOpenSettings_(form) {
@@ -54,7 +66,9 @@ function applyOpenSettings_(form) {
 
 function buildTeamForm_() {
   var form = FormApp.create(EVENT.name + ': team submission');
-  form.setDescription(teamFormDescription_() + privacyNotice_('score the hackathon and contact the winning team'));
+  form.setDescription(
+    teamFormDescription_() + privacyNotice_('score the hackathon and contact the winning team', briefingsEnabled_())
+  );
   applyOpenSettings_(form);
   form.setConfirmationMessage('Submission received. The automatic checks are running.');
 
