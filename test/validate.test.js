@@ -50,3 +50,9 @@ test('a submission one second after the cut-off is late; an unreadable time is n
   assert.equal(src.isLate_(new Date('2026-11-28T15:20:00+02:00'), cutoff), false);
   assert.equal(src.isLate_('not a date', cutoff), false);
 });
+
+test('every form ends with a privacy notice naming who collects, why and for how long', () => {
+  const notice = src.privacyNotice_('pay the prize to the right wallet');
+  assert.match(notice, /collect these answers to pay the prize to the right wallet/);
+  assert.match(notice, new RegExp('deleted ' + src.EVENT.retentionDays + ' days after the event'));
+});

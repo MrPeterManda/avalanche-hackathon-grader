@@ -29,6 +29,7 @@ Operation:
 - A re-check that fails on the network keeps the team's earlier row instead of replacing it with zeros.
 - Columns that hold team names and links are plain text, so a name such as "3.0" is not turned into a number.
 - Only a listed track is shown to the AI briefing.
+- Every form ends with a privacy notice (POPIA section 18): who collects the answers, why, who sees them and how long they are kept, set in `EVENT` in `src/Config.js`.
 - Briefings are written only for teams that have submitted a repository, and a repository that could not be read is reported as such and retried.
 
 ### Security

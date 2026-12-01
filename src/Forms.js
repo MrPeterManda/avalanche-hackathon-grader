@@ -21,6 +21,25 @@ function teamFormDescription_() {
 
 var ADDRESS_PATTERN_ = '\\s*0x[a-fA-F0-9]{40}\\s*';
 
+/**
+ * The privacy notice every form ends with, as POPIA section 18 asks: who
+ * collects the answers, why, who sees them and how long they are kept.
+ */
+function privacyNotice_(purpose) {
+  return (
+    '\n\nPrivacy: ' +
+    EVENT.organisers +
+    ' collect these answers to ' +
+    purpose +
+    '. ' +
+    'Only the organisers and judges see them. They are deleted ' +
+    EVENT.retentionDays +
+    ' days after the event, or sooner on request. Questions or requests: ' +
+    EVENT.privacyContact +
+    '.'
+  );
+}
+
 function applyOpenSettings_(form) {
   form.setCollectEmail(false);
   form.setLimitOneResponsePerUser(false);
@@ -35,7 +54,7 @@ function applyOpenSettings_(form) {
 
 function buildTeamForm_() {
   var form = FormApp.create(EVENT.name + ': team submission');
-  form.setDescription(teamFormDescription_());
+  form.setDescription(teamFormDescription_() + privacyNotice_('score the hackathon and contact the winning team'));
   applyOpenSettings_(form);
   form.setConfirmationMessage('Submission received. The automatic checks are running.');
 
@@ -82,7 +101,8 @@ function buildJudgeForm_() {
   var form = FormApp.create(EVENT.name + ': judges');
   form.setDescription(
     'Score each team once, straight after its demo. Score what you saw working, not the slides.\n\n' +
-      'Your scores add up to 50. The other 50 comes from automatic checks of the deployment, the transactions and the repository.'
+      'Your scores add up to 50. The other 50 comes from automatic checks of the deployment, the transactions and the repository.' +
+      privacyNotice_("record the judges' scores")
   );
   applyOpenSettings_(form);
   form.setConfirmationMessage('Score saved. Use the link below to score the next team.');
@@ -131,7 +151,8 @@ function buildPayoutForm_() {
     'This form is for prize winners only. Every member of a winning team fills it in once, with their own wallet address; each member is paid their own share.\n\n' +
       'Give the public address of the wallet your share should be paid to, on the Avalanche C-Chain. It starts with 0x and is 42 characters long.\n\n' +
       'Never send a private key or a recovery phrase to anyone. This form does not ask for one, and nobody from the organising team will.\n\n' +
-      'A payment to a wrong address cannot be reversed, so copy the address from your wallet and check it character by character.'
+      'A payment to a wrong address cannot be reversed, so copy the address from your wallet and check it character by character.' +
+      privacyNotice_('pay the prize to the right wallet')
   );
   applyOpenSettings_(form);
   form.setConfirmationMessage('Received. The organisers will confirm the address with you before any payment is made.');
@@ -180,7 +201,8 @@ function buildBuilderHubForm_() {
   form.setDescription(
     'Every participant fills this in once, to confirm an Avalanche Builder Hub account.\n\n' +
       'If you do not have an account yet, create one at https://build.avax.network first.\n\n' +
-      'For the proof questions, sign in and open your profile page: https://build.avax.network/profile'
+      'For the proof questions, sign in and open your profile page: https://build.avax.network/profile' +
+      privacyNotice_('report how many participants joined the Avalanche Builder Hub')
   );
   applyOpenSettings_(form);
   form.setConfirmationMessage('Received. Thank you.');
