@@ -4,6 +4,5 @@ title = "avalanche-hackathon-grader"
 useDefault = true
 
 [allowlist]
-description = "Made-up values in the tests"
-paths = ['''test/.*\.test\.js''']
+description = "The made-up transaction hash used in the tests"
 regexes = ['''0x(ab){32}''']

@@ -10,7 +10,7 @@ It was built for the **Team1 x OKX Mini Hackathon** in Johannesburg on 28 Novemb
 
 ## Why
 
-Judging a hackathon by hand is slow and uneven. By the time judges have opened eleven repositories, the teams have left, and two judges rarely look for the same things. This system checks the facts a machine can check (is the contract there, did the transactions succeed, is there a README, tests, access control, is the code the team's own) the same way for every team, as soon as they submit. Teams see their automatic score during the event and can fix what is missing. Judges spend their time on what only a person can judge.
+Judging a hackathon by hand is slow and uneven. By the time judges have opened eleven repositories, the teams have left, and two judges rarely look for the same things. This system checks the facts a machine can check (is the contract there, did the transactions succeed, is there a README, tests, access control, is the code the team's own) the same way for every team, as soon as they submit. On the day, teams looked up their automatic score on the event's participant page (a separate repository that read these results) and fixed what was missing. Judges spend their time on what only a person can judge.
 
 ## How a submission is scored
 
@@ -27,7 +27,7 @@ The total is out of 100: 50 from automatic checks and 50 from the judges.
 | Originality      | 10     | Highest similarity to any other team: full marks at 25% or below, none at 60% or above                                   |
 | Judges           | 50     | Live demo 20, usefulness 20, technical 5, potential 5; each judge's latest score counts once and the scores are averaged |
 
-Judges also see flags that are not scored: a repository or commits from before the event, a contract address another team used, a resubmission that changed the repository or contract, and similarity above 50%.
+Judges also see flags that are not scored: a repository or commits from before the event, a contract address another team used, a resubmission that changed the repository or contract, and similarity of 50% or more.
 
 **How it was used on the day.** The automatic checks ran on every submission. Live demonstrations were dropped on the day, so the second 50 points were graded with AI assistance from each team's code, written answer and results on Fuji, against the same four criteria for every team, and entered through the judges form. That grading was done outside this code. The judges confirmed the winner from the teams with all 50 automatic points.
 
@@ -64,7 +64,7 @@ Each external service sits behind one file, and everything that decides a score 
 
 ## Quick start
 
-You need Node.js 20 or later, a Google account and [clasp](https://github.com/google/clasp).
+You need Node.js 22 or later, a Google account and [clasp](https://github.com/google/clasp).
 
 ```bash
 git clone git@github.com:MrPeterManda/avalanche-hackathon-grader.git
@@ -86,7 +86,7 @@ To run an event:
 | Area     | What is in place                                                                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plan     | [Work breakdown structure](docs/WBS.md) and [architecture decision records](docs/adr/README.md)                                                                           |
-| Quality  | ESLint and Prettier, offline tests with the Node test runner on Node 20 and 22, pre-commit hooks                                                                          |
+| Quality  | ESLint and Prettier, offline tests with the Node test runner on Node 22 and 24, pre-commit hooks                                                                          |
 | Security | [Threat model](docs/THREAT_MODEL.md), [security policy](SECURITY.md), CodeQL, dependency audit, Gitleaks over the full history, Dependabot, actions pinned to commit SHAs |
 | Workflow | Protected `main`, pull requests with required checks, code owners, [contributing guide](CONTRIBUTING.md), [changelog](CHANGELOG.md)                                       |
 

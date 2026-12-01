@@ -28,7 +28,7 @@ You will be credited in the advisory unless you ask not to be.
 
 ## How it is protected
 
-[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) lists each asset, threat and control. In short: all team input passes through `src/Validate.js` before it reaches a URL, a cell or a prompt; requests go only to fixed hosts; secrets live only in Script Properties; the AI briefing is advisory and cannot change a score; and every pull request runs the tests, a dependency audit, CodeQL and a Gitleaks scan of the full history.
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) lists each asset, threat and control. In short: all team input the script uses passes through `src/Validate.js` before it reaches a URL, a cell or a prompt; requests go only to fixed hosts; secrets live only in Script Properties; the AI briefing is advisory and cannot change a score; and every pull request runs the tests, a dependency audit, CodeQL and a Gitleaks scan of the full history.
 
 ## Supported versions
 

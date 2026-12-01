@@ -21,4 +21,4 @@ Only a team with a working Fuji deployment is eligible for a prize.
 
 ## Consequences
 
-Teams see half their score during the event and can improve it. The automatic half rewards evidence (a contract, transactions, tests), which favours finished work over slides. The why-blockchain check measures length only (an accepted risk in the threat model). On the day, live demonstrations were dropped and the judges' half was graded with AI assistance outside this code; the split itself held.
+Half the score is known during the event, so teams can improve it (on the day they saw it on the participant page, which is not part of this repository). The automatic half rewards evidence (a contract, transactions, tests), which favours finished work over slides. The why-blockchain check measures length only (an accepted risk in the threat model). On the day, live demonstrations were dropped and the judges' half was graded with AI assistance outside this code; the split itself held.

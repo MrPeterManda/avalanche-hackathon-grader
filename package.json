@@ -5,12 +5,12 @@
   "private": true,
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
     "audit": "npm audit --audit-level=high",
     "check": "npm run lint && npm test && npm run audit"
   },

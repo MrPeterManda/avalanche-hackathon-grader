@@ -9,7 +9,7 @@ Steps for the person running the grader on the day. Times are examples from an e
 | 1   | Set `EVENT` in `src/Config.js`: name, start, cut-off, tracks and each track's minimum demo | `npm run check` passes                                 |
 | 2   | Push to the sheet's script with clasp and run `setup()` from the editor                    | Links tab lists the team and judges forms              |
 | 3   | Submit the team form yourself with a test team and a known Fuji contract                   | A row appears on the Auto tab with the expected scores |
-| 4   | Submit the judges form under a judge name starting with `TEST`                             | The row is ignored by **Build leaderboard**            |
+| 4   | Submit the judges form under a judge name starting with `test` (any case)                  | No row is added to the Judges tab                      |
 | 5   | Keep the sheet private to the organisers                                                   | Sharing shows organisers only                          |
 
 ## On the day

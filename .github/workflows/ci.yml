@@ -1,5 +1,5 @@
 # Lint and offline tests on every pull request and every push to main, on the
-# oldest supported Node version and the current one.
+# active long-term-support Node versions.
 name: CI
 
 on:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22]
+        node: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
