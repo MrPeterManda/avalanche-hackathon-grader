@@ -2,6 +2,14 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The team form's privacy notice says, when briefings are on, that repository code and the why-blockchain answer go to Anthropic, an AI service outside South Africa.
+- `setup()` refuses to run until the privacy contact is set.
+- A redundant assignment flagged by ESLint 10 is removed.
+
 ## [1.0.0] - 2026-12-01
 
 The system that ran the Team1 x OKX Mini Hackathon on 28 November 2026, restructured for reuse and published.
